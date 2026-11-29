@@ -20,6 +20,18 @@ Quick start in three Ubuntu/WSL terminals:
 
 Run a scenario from the repository root with `bash simulation/run_case.sh CASE_NAME`.
 
+## Run the standalone core simulation
+
+The root-level Python pipeline is a lightweight synthetic simulator for detector and response evaluation. It is separate from the Gazebo + ArduCopter SITL scenarios above and does not control a flight controller.
+
+From the repository root:
+
+```bash
+python3 main.py --duration 60 --hz 10 --seed 42 --results-dir results/
+```
+
+The run writes `metrics.json`, `run_log.json`, and `telemetry_dump.json` to the selected results directory. The seed allows repeatable synthetic runs. Duration and sample rate must be finite and positive and must produce at least one sample.
+
 ## Project cases
 
 1. **GCS command execution and logging** — send confirmed commands to SITL, observe the Iris in Gazebo, monitor telemetry and log the operation.

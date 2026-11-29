@@ -12,7 +12,7 @@ Flight profile: takeoff -> cruise along a waypoint path -> loiter.
 
 import math
 import random
-from telemetry.telemetry_stream import TelemetrySample
+from telemetry_stream import TelemetrySample
 
 EARTH_RADIUS_M = 6371000.0
 
