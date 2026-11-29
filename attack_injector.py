@@ -18,7 +18,7 @@ Attack classes implemented:
 
 import random
 from dataclasses import replace
-from telemetry.telemetry_stream import TelemetrySample
+from telemetry_stream import TelemetrySample
 
 
 class AttackSchedule:
