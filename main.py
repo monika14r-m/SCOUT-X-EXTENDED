@@ -12,27 +12,44 @@ response engine, and writes evaluation metrics + a run log to results/.
 Usage:
     python3 main.py [--duration SECONDS] [--hz HZ] [--seed SEED]
 """
-
 import argparse
 import json
+import math
 import os
 
-from simulation.uav_simulator import UAVSimulator
-from attacks.attack_injector import AttackInjector, default_schedule
-from telemetry.telemetry_stream import TelemetryStream
-from detection.trust_score import TrustScoreEngine
-from response.response_engine import ResponseEngine
+from uav_simulator import UAVSimulator
+from attack_injector import AttackInjector, default_schedule
+from telemetry_stream import TelemetryStream
+from trust_score import TrustScoreEngine
+from response_engine import ResponseEngine
 
 
 def run(duration: float, hz: float, seed: int, results_dir: str):
+    if isinstance(duration, bool) or not isinstance(duration, (int, float)):
+        raise TypeError("duration must be a number")
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("duration must be finite and positive")
+    if isinstance(hz, bool) or not isinstance(hz, (int, float)):
+        raise TypeError("hz must be a number")
+    if not math.isfinite(hz) or hz <= 0:
+        raise ValueError("hz must be finite and positive")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("seed must be an integer")
+    if not isinstance(results_dir, (str, os.PathLike)) or not os.fspath(results_dir).strip():
+        raise ValueError("results_dir must be a non-empty path")
+
+    sample_count = duration * hz
+    if not math.isfinite(sample_count) or sample_count < 1:
+        raise ValueError("duration and hz must produce at least one sample")
+    n_steps = int(sample_count)
+
     sim = UAVSimulator(seed=seed, hz=hz)
     schedule = default_schedule(duration)
     injector = AttackInjector(schedule)
-    stream = TelemetryStream(maxlen=int(duration * hz) + 10)
-    detector = TrustScoreEngine(window=15, alert_threshold=0.55)
+    stream = TelemetryStream(maxlen=n_steps + 10)
+    detector = TrustScoreEngine(alert_threshold=0.55)
     responder = ResponseEngine(escalate_after=3)
 
-    n_steps = int(duration * hz)
     detections = []
 
     # For latency measurement: time each attack window started, and the
@@ -134,7 +151,7 @@ def print_summary(metrics: dict):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run a SCOUT-X simulation session.")
+    parser = argparse.ArgumentParser(description="Run the standalone SCOUT-X core simulation.")
     parser.add_argument("--duration", type=float, default=60.0, help="Session duration in seconds")
     parser.add_argument("--hz", type=float, default=10.0, help="Telemetry sample rate in Hz")
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
