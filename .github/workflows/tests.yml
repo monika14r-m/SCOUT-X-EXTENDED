@@ -36,4 +36,4 @@ jobs:
       - name: Run unit tests
         run: PYTHONPATH=live_demo python -m unittest discover -s live_demo/tests -v
       - name: Run core unit tests
-        run: python -m unittest test_math test_telemetry_stream -v
+        run: python -m unittest test_math test_telemetry_stream test_main -v
