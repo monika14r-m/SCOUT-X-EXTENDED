@@ -4,15 +4,15 @@ on:
   push:
     branches: [main]
     paths:
+      - "*.py"
       - "live_demo/**"
-      - "telemetry_stream.py"
-      - "test_*.py"
+      - "simulation/**"
       - ".github/workflows/tests.yml"
   pull_request:
     paths:
+      - "*.py"
       - "live_demo/**"
-      - "telemetry_stream.py"
-      - "test_*.py"
+      - "simulation/**"
       - ".github/workflows/tests.yml"
   workflow_dispatch:
 
