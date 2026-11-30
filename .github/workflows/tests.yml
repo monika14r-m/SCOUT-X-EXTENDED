@@ -37,3 +37,5 @@ jobs:
         run: PYTHONPATH=live_demo python -m unittest discover -s live_demo/tests -v
       - name: Run core unit tests
         run: python -m unittest test_math test_telemetry_stream test_main -v
+      - name: Validate simulation shell syntax
+        run: bash -n simulation/run_case.sh simulation/run_gazebo.sh simulation/run_sitl.sh
