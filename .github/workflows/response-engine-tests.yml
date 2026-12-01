@@ -1,0 +1,31 @@
+name: Response Engine Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "response_engine.py"
+      - "test_response_engine.py"
+      - ".github/workflows/response-engine-tests.yml"
+  pull_request:
+    paths:
+      - "response_engine.py"
+      - "test_response_engine.py"
+      - ".github/workflows/response-engine-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  response-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run response engine regression tests
+        run: python -m unittest test_response_engine -v
