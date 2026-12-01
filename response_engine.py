@@ -12,9 +12,8 @@ alarm:
                 untrusted simultaneously, escalate to emergency response.
   3. EMERGENCY - trigger RTL (return-to-launch) fallback and a simulated
                 secure wipe of mission-sensitive data.
-
-This module simulates the response actions (logs what it would do) --
-it does not implement autopilot control or real data destruction. Wire
+This module simulates the response actions (logs what it would do) -- it
+does not implement autopilot control or real data destruction. Wire
 `_execute_rtl` / `_execute_secure_wipe` to real ArduPilot MAVLink calls
 and real storage APIs respectively when integrating with hardware.
 """
@@ -22,6 +21,10 @@ and real storage APIs respectively when integrating with hardware.
 
 class ResponseEngine:
     def __init__(self, escalate_after: int = 3):
+        if isinstance(escalate_after, bool) or not isinstance(escalate_after, int):
+            raise TypeError("escalate_after must be a positive integer")
+        if escalate_after < 1:
+            raise ValueError("escalate_after must be a positive integer")
         self.escalate_after = escalate_after
         self.untrusted_streak = {}   # component -> consecutive detection count
         self.isolated_components = set()
