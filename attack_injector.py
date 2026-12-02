@@ -34,8 +34,9 @@ class AttackSchedule:
 
 
 class AttackInjector:
-    def __init__(self, schedule):
+    def __init__(self, schedule, seed: int = 43):
         self.schedule: list = schedule
+        self.rng = random.Random(seed)
 
     def _active_attack(self, t: float):
         for a in self.schedule:
@@ -55,7 +56,7 @@ class AttackInjector:
                 sample,
                 gps_lat=sample.gps_lat + 0.0014,
                 gps_lon=sample.gps_lon + 0.0014,
-                gps_speed=sample.gps_speed + random.uniform(20, 40),
+                gps_speed=sample.gps_speed + self.rng.uniform(20, 40),
                 ground_truth_attack=attack,
             )
 
@@ -63,8 +64,16 @@ class AttackInjector:
             ax, ay, az = sample.imu_accel
             sample = replace(
                 sample,
-                imu_accel=(ax + random.uniform(8, 15), ay + random.uniform(8, 15), az),
-                imu_gyro=(random.uniform(2, 4), random.uniform(2, 4), random.uniform(2, 4)),
+                imu_accel=(
+                    ax + self.rng.uniform(8, 15),
+                    ay + self.rng.uniform(8, 15),
+                    az,
+                ),
+                imu_gyro=(
+                    self.rng.uniform(2, 4),
+                    self.rng.uniform(2, 4),
+                    self.rng.uniform(2, 4),
+                ),
                 ground_truth_attack=attack,
             )
 
@@ -81,7 +90,7 @@ class AttackInjector:
         elif attack == "baro_interference":
             sample = replace(
                 sample,
-                baro_alt=sample.baro_alt + random.uniform(30, 60),
+                baro_alt=sample.baro_alt + self.rng.uniform(30, 60),
                 ground_truth_attack=attack,
             )
 
