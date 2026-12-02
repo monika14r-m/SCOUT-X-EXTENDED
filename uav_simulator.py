@@ -3,7 +3,7 @@ simulation/uav_simulator.py
 
 Generates synthetic but physically-plausible UAV telemetry: GPS, IMU,
 barometer, and the active flight command. This is a standalone Python
-model (no ROS2/ArduPilot dependency) so the pipeline runs anywhere -- 
+model (no ROS2/ArduPilot dependency) so the pipeline runs anywhere --
 swap this module for a real ROS2/ArduPilot bridge later without touching
 detection or response code, since both only depend on TelemetrySample.
 
@@ -65,7 +65,7 @@ class UAVSimulator:
         # Steer toward current waypoint at up to max_velocity, with noise
         dx, dy = wx - self.x, wy - self.y
         dist = math.hypot(dx, dy) or 1e-6
-        speed = min(self.max_velocity * 0.6, dist)
+        speed = min(self.max_velocity * 0.6, dist)  # cruise at 60% of max
         self.vx = (dx / dist) * speed + self.rng.gauss(0, 0.05)
         self.vy = (dy / dist) * speed + self.rng.gauss(0, 0.05)
         self.vz = self.rng.gauss(0, 0.02)
@@ -82,11 +82,7 @@ class UAVSimulator:
             self.rng.gauss(0, 0.15),
             9.81 + self.rng.gauss(0, 0.05),
         )
-        gyro = (
-            self.rng.gauss(0, 0.01),
-            self.rng.gauss(0, 0.01),
-            self.rng.gauss(0, 0.01),
-        )
+        gyro = (self.rng.gauss(0, 0.01), self.rng.gauss(0, 0.01), self.rng.gauss(0, 0.01))
 
         baro_alt = self.z + self.rng.gauss(0, 0.3)
 
