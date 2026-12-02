@@ -45,7 +45,7 @@ def run(duration: float, hz: float, seed: int, results_dir: str):
 
     sim = UAVSimulator(seed=seed, hz=hz)
     schedule = default_schedule(duration)
-    injector = AttackInjector(schedule)
+    injector = AttackInjector(schedule, seed=seed + 1)
     stream = TelemetryStream(maxlen=n_steps + 10)
     detector = TrustScoreEngine(alert_threshold=0.55)
     responder = ResponseEngine(escalate_after=3)
@@ -54,8 +54,14 @@ def run(duration: float, hz: float, seed: int, results_dir: str):
 
     # For latency measurement: time each attack window started, and the
     # first timestamp the detector flagged an anomaly within that window.
-    attack_windows = {a.attack_type: {"start": a.start_t, "end": a.end_t, "first_detected_at": None}
-                       for a in schedule}
+    attack_windows = {
+        attack.attack_type: {
+            "start": attack.start_t,
+            "end": attack.end_t,
+            "first_detected_at": None,
+        }
+        for attack in schedule
+    }
 
     tp = fp = tn = fn = 0
 
@@ -74,9 +80,9 @@ def run(duration: float, hz: float, seed: int, results_dir: str):
 
         if is_attack and flagged:
             tp += 1
-            aw = attack_windows[sample.ground_truth_attack]
-            if aw["first_detected_at"] is None:
-                aw["first_detected_at"] = sample.timestamp
+            attack_window = attack_windows[sample.ground_truth_attack]
+            if attack_window["first_detected_at"] is None:
+                attack_window["first_detected_at"] = sample.timestamp
         elif is_attack and not flagged:
             fn += 1
         elif (not is_attack) and flagged:
@@ -90,28 +96,47 @@ def run(duration: float, hz: float, seed: int, results_dir: str):
     false_positive_rate = fp / (fp + tn) if (fp + tn) else 0.0
 
     latencies = []
-    for attack_type, aw in attack_windows.items():
-        if aw["first_detected_at"] is not None:
-            latencies.append(round(aw["first_detected_at"] - aw["start"], 3))
+    for attack_type, attack_window in attack_windows.items():
+        if attack_window["first_detected_at"] is not None:
+            latencies.append(
+                round(
+                    attack_window["first_detected_at"] - attack_window["start"],
+                    3,
+                )
+            )
     avg_latency = sum(latencies) / len(latencies) if latencies else None
 
     metrics = {
-        "run_config": {"duration_s": duration, "hz": hz, "seed": seed, "n_samples": n_steps},
+        "run_config": {
+            "duration_s": duration,
+            "hz": hz,
+            "seed": seed,
+            "n_samples": n_steps,
+        },
         "confusion_matrix": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
         "precision": round(precision, 4),
         "recall_detection_rate": round(recall, 4),
         "f1_score": round(f1, 4),
         "false_positive_rate": round(false_positive_rate, 4),
-        "avg_detection_latency_seconds": round(avg_latency, 3) if avg_latency is not None else None,
+        "avg_detection_latency_seconds": (
+            round(avg_latency, 3) if avg_latency is not None else None
+        ),
         "per_attack_detection": {
-            atype: {
-                "start_s": aw["start"],
-                "end_s": aw["end"],
-                "first_detected_at_s": aw["first_detected_at"],
-                "detected": aw["first_detected_at"] is not None,
-                "latency_s": round(aw["first_detected_at"] - aw["start"], 3) if aw["first_detected_at"] is not None else None,
+            attack_type: {
+                "start_s": attack_window["start"],
+                "end_s": attack_window["end"],
+                "first_detected_at_s": attack_window["first_detected_at"],
+                "detected": attack_window["first_detected_at"] is not None,
+                "latency_s": (
+                    round(
+                        attack_window["first_detected_at"] - attack_window["start"],
+                        3,
+                    )
+                    if attack_window["first_detected_at"] is not None
+                    else None
+                ),
             }
-            for atype, aw in attack_windows.items()
+            for attack_type, attack_window in attack_windows.items()
         },
         "response_actions": responder.log,
     }
@@ -138,13 +163,16 @@ def print_summary(metrics: dict):
     print(f"F1 score:                {metrics['f1_score']:.3f}")
     print(f"False positive rate:     {metrics['false_positive_rate'] * 100:.2f}%")
     if metrics["avg_detection_latency_seconds"] is not None:
-        print(f"Avg detection latency:   {metrics['avg_detection_latency_seconds']:.2f}s")
+        print(
+            f"Avg detection latency:   "
+            f"{metrics['avg_detection_latency_seconds']:.2f}s"
+        )
     print()
     print("Per-attack breakdown:")
-    for atype, info in metrics["per_attack_detection"].items():
+    for attack_type, info in metrics["per_attack_detection"].items():
         status = "DETECTED" if info["detected"] else "MISSED"
-        lat = f", latency {info['latency_s']}s" if info["latency_s"] is not None else ""
-        print(f"  - {atype:20s} {status}{lat}")
+        latency = f", latency {info['latency_s']}s" if info["latency_s"] is not None else ""
+        print(f"  - {attack_type:20s} {status}{latency}")
     print()
     print(f"Response actions logged: {len(metrics['response_actions'])}")
     print("Full metrics written to results/metrics.json")
