@@ -45,7 +45,7 @@ def run(duration: float, hz: float, seed: int, results_dir: str):
 
     sim = UAVSimulator(seed=seed, hz=hz)
     schedule = default_schedule(duration)
-    injector = AttackInjector(schedule)
+    injector = AttackInjector(schedule, seed=seed + 1)
     stream = TelemetryStream(maxlen=n_steps + 10)
     detector = TrustScoreEngine(alert_threshold=0.55)
     responder = ResponseEngine(escalate_after=3)

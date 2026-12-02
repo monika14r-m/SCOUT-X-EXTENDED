@@ -26,7 +26,7 @@ def meters_to_latlon_offset(lat0, lon0, dx, dy):
 
 class UAVSimulator:
     def __init__(self, seed: int = 42, hz: float = 10.0):
-        random.seed(seed)
+        self.rng = random.Random(seed)
         self.hz = hz
         self.dt = 1.0 / hz
         self.t = 0.0
@@ -66,25 +66,25 @@ class UAVSimulator:
         dx, dy = wx - self.x, wy - self.y
         dist = math.hypot(dx, dy) or 1e-6
         speed = min(self.max_velocity * 0.6, dist)  # cruise at 60% of max
-        self.vx = (dx / dist) * speed + random.gauss(0, 0.05)
-        self.vy = (dy / dist) * speed + random.gauss(0, 0.05)
-        self.vz = random.gauss(0, 0.02)
+        self.vx = (dx / dist) * speed + self.rng.gauss(0, 0.05)
+        self.vy = (dy / dist) * speed + self.rng.gauss(0, 0.05)
+        self.vz = self.rng.gauss(0, 0.02)
 
         self.x += self.vx * self.dt
         self.y += self.vy * self.dt
-        self.z = self.cruise_alt + random.gauss(0, 0.1)
+        self.z = self.cruise_alt + self.rng.gauss(0, 0.1)
 
         gps_lat, gps_lon = meters_to_latlon_offset(self.home_lat, self.home_lon, self.x, self.y)
-        gps_speed = math.hypot(self.vx, self.vy) + random.gauss(0, 0.03)
+        gps_speed = math.hypot(self.vx, self.vy) + self.rng.gauss(0, 0.03)
 
         accel = (
-            random.gauss(0, 0.15),
-            random.gauss(0, 0.15),
-            9.81 + random.gauss(0, 0.05),
+            self.rng.gauss(0, 0.15),
+            self.rng.gauss(0, 0.15),
+            9.81 + self.rng.gauss(0, 0.05),
         )
-        gyro = (random.gauss(0, 0.01), random.gauss(0, 0.01), random.gauss(0, 0.01))
+        gyro = (self.rng.gauss(0, 0.01), self.rng.gauss(0, 0.01), self.rng.gauss(0, 0.01))
 
-        baro_alt = self.z + random.gauss(0, 0.3)
+        baro_alt = self.z + self.rng.gauss(0, 0.3)
 
         cmd_wp_lat, cmd_wp_lon = meters_to_latlon_offset(self.home_lat, self.home_lon, wx, wy)
 

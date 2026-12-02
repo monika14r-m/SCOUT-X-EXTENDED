@@ -1,10 +1,14 @@
 import json
 import math
+import random
 import tempfile
 import unittest
 from pathlib import Path
 
+from attack_injector import AttackInjector, AttackSchedule
 from main import run
+from telemetry_stream import TelemetrySample
+from uav_simulator import UAVSimulator
 
 
 class MainRunValidationTests(unittest.TestCase):
@@ -67,6 +71,59 @@ class MainRunIntegrationTests(unittest.TestCase):
             self.assertEqual(json.loads(metrics_file.read_text()), metrics)
             self.assertEqual(len(json.loads(run_log_file.read_text())), 100)
             self.assertEqual(len(json.loads(telemetry_file.read_text())), 100)
+
+
+class RandomStateIsolationTests(unittest.TestCase):
+    @staticmethod
+    def sample():
+        return TelemetrySample(
+            timestamp=0.5,
+            seq=1,
+            gps_lat=12.9716,
+            gps_lon=77.5946,
+            gps_alt=60.0,
+            gps_speed=5.0,
+            imu_accel=(0.0, 0.0, 9.81),
+            imu_gyro=(0.0, 0.0, 0.0),
+            baro_alt=60.0,
+            cmd_waypoint=(12.972, 77.595, 60.0),
+            cmd_max_velocity=15.0,
+        )
+
+    def test_simulator_instances_do_not_share_random_state(self):
+        first = UAVSimulator(seed=123)
+        interleaved = UAVSimulator(seed=123)
+        observed = []
+
+        for _ in range(5):
+            observed.append(first.step())
+            interleaved.step()
+
+        reference = UAVSimulator(seed=123)
+        expected = [reference.step() for _ in range(5)]
+        self.assertEqual(observed, expected)
+
+    def test_attack_injectors_with_same_seed_are_independent(self):
+        schedule = [AttackSchedule("gps_spoofing", 0.0, 1.0)]
+        first = AttackInjector(schedule, seed=321)
+        second = AttackInjector(schedule, seed=321)
+        first_results = []
+        second_results = []
+
+        for _ in range(5):
+            first_results.append(first.apply(self.sample()))
+            second_results.append(second.apply(self.sample()))
+
+        self.assertEqual(first_results, second_results)
+
+    def test_simulation_does_not_mutate_module_random_state(self):
+        random.seed(99)
+        state_before = random.getstate()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run(2, 5, 42, tmp)
+
+        self.assertEqual(random.getstate(), state_before)
 
 
 if __name__ == "__main__":
