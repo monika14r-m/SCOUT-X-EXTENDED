@@ -64,16 +64,8 @@ class AttackInjector:
             ax, ay, az = sample.imu_accel
             sample = replace(
                 sample,
-                imu_accel=(
-                    ax + self.rng.uniform(8, 15),
-                    ay + self.rng.uniform(8, 15),
-                    az,
-                ),
-                imu_gyro=(
-                    self.rng.uniform(2, 4),
-                    self.rng.uniform(2, 4),
-                    self.rng.uniform(2, 4),
-                ),
+                imu_accel=(ax + self.rng.uniform(8, 15), ay + self.rng.uniform(8, 15), az),
+                imu_gyro=(self.rng.uniform(2, 4), self.rng.uniform(2, 4), self.rng.uniform(2, 4)),
                 ground_truth_attack=attack,
             )
 
