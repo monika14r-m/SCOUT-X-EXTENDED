@@ -53,3 +53,31 @@ class TrustScoreNonFiniteTests(unittest.TestCase):
         self.assertEqual(result["checks"]["gps_kinematics"], 0.0)
         self.assertIn("gps", result["untrusted_components"])
         self.assertLess(result["overall_trust"], 1.0)
+
+
+class MetersToLatLonValidationTests(unittest.TestCase):
+    def test_rejects_non_finite_origin_or_offsets(self):
+        from uav_simulator import meters_to_latlon_offset
+        for args in ((math.nan, 0, 1, 1), (0, math.inf, 1, 1),
+                     (0, 0, math.nan, 1), (0, 0, 1, -math.inf)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                meters_to_latlon_offset(*args)
+
+    def test_rejects_invalid_geographic_origins(self):
+        from uav_simulator import meters_to_latlon_offset
+        for args in ((90, 0, 1, 1), (-90, 0, 1, 1),
+                     (91, 0, 1, 1), (0, 181, 1, 1)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                meters_to_latlon_offset(*args)
+
+    def test_rejects_offsets_beyond_a_pole(self):
+        from uav_simulator import meters_to_latlon_offset
+        with self.assertRaisesRegex(ValueError, "beyond a pole"):
+            meters_to_latlon_offset(89.999, 0, 0, 1000)
+
+    def test_wraps_longitude_across_antimeridian(self):
+        from uav_simulator import meters_to_latlon_offset
+        latitude, longitude = meters_to_latlon_offset(0, 179.999, 500, 0)
+        self.assertGreaterEqual(longitude, -180)
+        self.assertLess(longitude, 180)
+        self.assertLess(longitude, 0)
