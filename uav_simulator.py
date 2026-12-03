@@ -18,10 +18,27 @@ EARTH_RADIUS_M = 6371000.0
 
 
 def meters_to_latlon_offset(lat0, lon0, dx, dy):
-    """Convert a local ENU offset (meters) to lat/lon near (lat0, lon0)."""
+    """Convert a local ENU offset (meters) to lat/lon near (lat0, lon0).
+
+    Inputs must describe a finite geographic origin and finite metre offsets.
+    The local east/north approximation is undefined at either pole.
+    """
+    values = (lat0, lon0, dx, dy)
+    if any(isinstance(value, bool) or not isinstance(value, (int, float))
+           or not math.isfinite(value) for value in values):
+        raise ValueError("latitude, longitude, and offsets must be finite numbers")
+    if not -90.0 < lat0 < 90.0:
+        raise ValueError("latitude must be strictly between -90 and 90 degrees")
+    if not -180.0 <= lon0 <= 180.0:
+        raise ValueError("longitude must be between -180 and 180 degrees")
+
     dlat = dy / EARTH_RADIUS_M
     dlon = dx / (EARTH_RADIUS_M * math.cos(math.radians(lat0)))
-    return lat0 + math.degrees(dlat), lon0 + math.degrees(dlon)
+    latitude = lat0 + math.degrees(dlat)
+    longitude = (lon0 + math.degrees(dlon) + 180.0) % 360.0 - 180.0
+    if not -90.0 <= latitude <= 90.0:
+        raise ValueError("north/south offset moves the position beyond a pole")
+    return latitude, longitude
 
 
 class UAVSimulator:
