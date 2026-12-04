@@ -44,6 +44,18 @@ class TelemetryStreamRecentTests(unittest.TestCase):
                 with self.assertRaises(TypeError):
                     self.stream.recent(value)
 
+    def test_append_rejects_non_sample_objects(self):
+        for value in (None, {}, "telemetry", 42):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(TypeError, "TelemetrySample"):
+                    self.stream.append(value)
+
+    def test_rejected_append_does_not_mutate_buffer(self):
+        before = list(self.stream.samples)
+        with self.assertRaises(TypeError):
+            self.stream.append({"seq": 4})
+        self.assertEqual(self.stream.samples, before)
+
     def test_buffer_keeps_only_maxlen_samples(self):
         stream = TelemetryStream(maxlen=2)
         for seq in range(1, 4):
