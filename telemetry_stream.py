@@ -9,10 +9,9 @@ metadata. `ground_truth_attack` is carried ONLY for offline evaluation
 (computing detection metrics) -- the detection engine must never read it.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional, List
 import json
-import time
 
 
 @dataclass
@@ -57,6 +56,9 @@ class TelemetryStream:
         self.samples: List[TelemetrySample] = []
 
     def append(self, sample: TelemetrySample):
+        """Append one telemetry sample; reject objects outside the stream schema."""
+        if not isinstance(sample, TelemetrySample):
+            raise TypeError("sample must be a TelemetrySample")
         self.samples.append(sample)
         if len(self.samples) > self.maxlen:
             self.samples.pop(0)
