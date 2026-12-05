@@ -16,15 +16,38 @@ Attack classes implemented:
   - baro_interference   : barometer altitude reading is corrupted
 """
 
+import math
 import random
 from dataclasses import replace
 from telemetry_stream import TelemetrySample
+
+
+SUPPORTED_ATTACK_TYPES = frozenset({
+    "gps_spoofing",
+    "imu_manipulation",
+    "control_hijack",
+    "baro_interference",
+})
 
 
 class AttackSchedule:
     """A single scheduled attack window: [start_t, end_t) with a type."""
 
     def __init__(self, attack_type: str, start_t: float, end_t: float):
+        if not isinstance(attack_type, str) or attack_type not in SUPPORTED_ATTACK_TYPES:
+            raise ValueError(f"unsupported attack type: {attack_type!r}")
+
+        for name, value in (("start_t", start_t), ("end_t", end_t)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(f"{name} must be a finite number")
+            if not math.isfinite(value):
+                raise ValueError(f"{name} must be finite")
+
+        if start_t < 0:
+            raise ValueError("start_t must be non-negative")
+        if end_t <= start_t:
+            raise ValueError("end_t must be greater than start_t")
+
         self.attack_type = attack_type
         self.start_t = start_t
         self.end_t = end_t
@@ -35,7 +58,11 @@ class AttackSchedule:
 
 class AttackInjector:
     def __init__(self, schedule, seed: int = 43):
-        self.schedule: list = schedule
+        if not isinstance(schedule, (list, tuple)):
+            raise TypeError("schedule must be a list or tuple of AttackSchedule objects")
+        if any(not isinstance(item, AttackSchedule) for item in schedule):
+            raise TypeError("every schedule entry must be an AttackSchedule")
+        self.schedule: list = list(schedule)
         self.rng = random.Random(seed)
 
     def _active_attack(self, t: float):
@@ -90,7 +117,12 @@ class AttackInjector:
 
 
 def default_schedule(total_duration: float) -> list:
-    """A reasonable default schedule spreading 4 attack types across the run."""
+    """Return four attack windows distributed across a positive run duration."""
+    if isinstance(total_duration, bool) or not isinstance(total_duration, (int, float)):
+        raise TypeError("total_duration must be a finite positive number")
+    if not math.isfinite(total_duration) or total_duration <= 0:
+        raise ValueError("total_duration must be a finite positive number")
+
     quarter = total_duration / 5.0
     return [
         AttackSchedule("gps_spoofing", quarter * 1, quarter * 1 + 3.0),
