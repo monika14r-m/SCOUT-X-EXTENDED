@@ -58,5 +58,5 @@ class AttackInjectorConfigurationTests(unittest.TestCase):
         } for item in schedule))
 
 
-if __tests__name__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
