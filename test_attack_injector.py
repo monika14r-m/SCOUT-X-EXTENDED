@@ -30,6 +30,18 @@ class AttackScheduleValidationTests(unittest.TestCase):
         self.assertTrue(schedule.active_at(1.0))
         self.assertFalse(schedule.active_at(2.0))
 
+    def test_active_at_rejects_non_finite_time(self):
+        schedule = AttackSchedule("gps_spoofing", 1.0, 2.0)
+        for value in (math.nan, math.inf, -math.inf):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                schedule.active_at(value)
+
+    def test_active_at_rejects_wrong_types_and_booleans(self):
+        schedule = AttackSchedule("gps_spoofing", 1.0, 2.0)
+        for value in (True, "1", None):
+            with self.subTest(value=value), self.assertRaises(TypeError):
+                schedule.active_at(value)
+
 
 class AttackInjectorConfigurationTests(unittest.TestCase):
     def test_rejects_non_sequence_schedule(self):
