@@ -1,4 +1,4 @@
-"""
+""""
 attacks/attack_injector.py
 
 Injects simulated attack conditions into an otherwise-clean telemetry
@@ -53,6 +53,10 @@ class AttackSchedule:
         self.end_t = end_t
 
     def active_at(self, t: float) -> bool:
+        if isinstance(t, bool) or not isinstance(t, (int, float)):
+            raise TypeError("t must be a finite number")
+        if not math.isfinite(t):
+            raise ValueError("t must be finite")
         return self.start_t <= t < self.end_t
 
 
@@ -77,8 +81,6 @@ class AttackInjector:
             return sample
 
         if attack == "gps_spoofing":
-            # Jump GPS to a false position ~150m away, inconsistent with
-            # platform's max velocity -> should trip cross-sensor checks.
             sample = replace(
                 sample,
                 gps_lat=sample.gps_lat + 0.0014,
@@ -97,8 +99,6 @@ class AttackInjector:
             )
 
         elif attack == "control_hijack":
-            # Unauthorized waypoint far outside the declared patrol area,
-            # requiring an implied velocity beyond cmd_max_velocity.
             lat, lon, alt = sample.cmd_waypoint
             sample = replace(
                 sample,
